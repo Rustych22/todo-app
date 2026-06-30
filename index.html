@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#16181d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<link rel="icon" href="icon-192.svg">
+<title>To Do — Priority To-Do</title>
+<style>
+  :root{
+    --bg: #16181d;
+    --panel: #1d2027;
+    --panel-2: #23262e;
+    --ink: #e9e9ec;
+    --ink-dim: #9a9ca4;
+    --line: #2c2f38;
+
+    --high: #e8553f;
+    --high-soft: rgba(232,85,63,0.12);
+    --medium: #e0a93b;
+    --medium-soft: rgba(224,169,59,0.12);
+    --low: #4fae8e;
+    --low-soft: rgba(79,174,142,0.12);
+    --others: #6f7480;
+    --others-soft: rgba(111,116,128,0.14);
+
+    --display: "Iowan Old Style", "Georgia", serif;
+    --body: -apple-system, "Inter", "Segoe UI", sans-serif;
+    --mono: "SF Mono", "Menlo", monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    min-height:100vh;
+    padding: 32px 20px 60px;
+  }
+
+  .wrap{ max-width: 1080px; margin: 0 auto; }
+
+  header{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+  }
+
+  .title-block h1{
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 34px;
+    margin: 0 0 4px 0;
+    letter-spacing: 0.2px;
+  }
+  .title-block p{
+    margin:0;
+    color: var(--ink-dim);
+    font-size: 13px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .switch{
+    display:flex;
+    background: var(--panel-2);
+    border-radius: 999px;
+    padding: 4px;
+    border: 1px solid var(--line);
+  }
+  .switch button{
+    border:none;
+    background: transparent;
+    color: var(--ink-dim);
+    padding: 9px 20px;
+    border-radius: 999px;
+    font-family: var(--body);
+    font-size: 14px;
+    font-weight: 600;
+    cursor:pointer;
+    transition: all 0.18s ease;
+  }
+  .switch button.active{
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .board{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 920px){
+    .board{ grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px){
+    .board{ grid-template-columns: 1fr; }
+  }
+
+  .column{
+    background: var(--panel);
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    min-height: 220px;
+    overflow:hidden;
+  }
+
+  .col-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .col-head .label{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:700;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+  .dot{
+    width:9px; height:9px; border-radius:50%;
+    flex-shrink:0;
+  }
+  .count{
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    background: var(--panel-2);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .col-body{
+    padding: 10px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    flex:1;
+  }
+
+  .task{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    background: var(--panel-2);
+    border-radius: 10px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid transparent;
+    transition: opacity 0.15s ease;
+  }
+  .task.done{ opacity: 0.45; }
+  .task.done .task-text{ text-decoration: line-through; }
+
+  .task input[type=checkbox]{
+    margin-top: 2px;
+    width: 16px; height:16px;
+    accent-color: var(--ink);
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .task-text{
+    flex:1;
+    font-size: 14px;
+    line-height:1.4;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .del-btn{
+    background:none;
+    border:none;
+    color: var(--ink-dim);
+    cursor:pointer;
+    font-size: 16px;
+    line-height:1;
+    padding: 2px 4px;
+    border-radius: 6px;
+    flex-shrink:0;
+  }
+  .del-btn:hover{ color: var(--high); background: var(--high-soft); }
+
+  .empty-hint{
+    color: var(--ink-dim);
+    font-size: 13px;
+    font-style: italic;
+    padding: 16px 6px;
+    text-align:center;
+  }
+
+  .completed-divider{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-top: 6px;
+    padding: 8px 6px 4px;
+    border-top: 1px dashed var(--line);
+    color: var(--ink-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .completed-count{
+    background: var(--panel-2);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .completed-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .add-row{
+    display:flex;
+    gap:6px;
+    padding: 10px;
+    border-top: 1px solid var(--line);
+  }
+  .add-row input{
+    flex:1;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    padding: 9px 10px;
+    font-size: 13px;
+    font-family: var(--body);
+    outline: none;
+  }
+  .add-row input:focus{
+    border-color: var(--ink-dim);
+  }
+  .add-row button{
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    width: 34px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink:0;
+  }
+  .add-row button:active{ transform: scale(0.95); }
+
+  .col-high .dot{ background: var(--high); }
+  .col-high .col-head{ background: var(--high-soft); }
+  .col-medium .dot{ background: var(--medium); }
+  .col-medium .col-head{ background: var(--medium-soft); }
+  .col-low .dot{ background: var(--low); }
+  .col-low .col-head{ background: var(--low-soft); }
+  .col-others .dot{ background: var(--others); }
+  .col-others .col-head{ background: var(--others-soft); }
+
+  .status-line{
+    margin-top: 14px;
+    color: var(--ink-dim);
+    font-size: 12px;
+    font-family: var(--mono);
+    text-align: right;
+    min-height: 16px;
+  }
+
+  .loading{
+    text-align:center;
+    color: var(--ink-dim);
+    padding: 60px 0;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-block">
+      <h1>To Do</h1>
+      <p>priority, not deadline</p>
+    </div>
+    <div class="switch" id="contextSwitch">
+      <button data-ctx="personal" id="btnPersonal">Personal</button>
+      <button data-ctx="professional" id="btnProfessional">Professional</button>
+    </div>
+  </header>
+
+  <div id="boardArea" class="loading">Loading your tasks…</div>
+  <div class="status-line" id="statusLine"></div>
+</div>
+
+<script>
+const PRIORITIES = [
+  { key: "high", label: "High" },
+  { key: "medium", label: "Medium" },
+  { key: "low", label: "Low" },
+  { key: "others", label: "Others" }
+];
+
+let currentContext = "personal";
+let data = {
+  personal: { high: [], medium: [], low: [], others: [] },
+  professional: { high: [], medium: [], low: [], others: [] }
+};
+
+const boardArea = document.getElementById("boardArea");
+const statusLine = document.getElementById("statusLine");
+
+function setStatus(msg, fade){
+  statusLine.textContent = msg;
+  if(fade){
+    setTimeout(()=>{ if(statusLine.textContent === msg) statusLine.textContent = ""; }, 1500);
+  }
+}
+
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+const STORAGE_KEY = "stack-data";
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      // merge defensively in case of partial/missing keys
+      for(const ctx of ["personal","professional"]){
+        if(!parsed[ctx]) parsed[ctx] = { high: [], medium: [], low: [], others: [] };
+        for(const p of PRIORITIES){
+          if(!Array.isArray(parsed[ctx][p.key])) parsed[ctx][p.key] = [];
+        }
+      }
+      data = parsed;
+    }
+  } catch(e){
+    // no existing data yet, or corrupted — keep defaults
+  }
+  renderBoard();
+}
+
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    setStatus("Saved", true);
+  } catch(e){
+    setStatus("Couldn't save — storage full or unavailable");
+  }
+}
+
+function addTask(priorityKey, text){
+  const trimmed = text.trim();
+  if(!trimmed) return;
+  data[currentContext][priorityKey].unshift({ id: uid(), text: trimmed, done: false });
+  renderBoard();
+  saveData();
+}
+
+function toggleTask(priorityKey, id){
+  const list = data[currentContext][priorityKey];
+  const task = list.find(t => t.id === id);
+  if(task){
+    task.done = !task.done;
+    renderBoard();
+    saveData();
+  }
+}
+
+function deleteTask(priorityKey, id){
+  const list = data[currentContext][priorityKey];
+  const idx = list.findIndex(t => t.id === id);
+  if(idx !== -1){
+    list.splice(idx, 1);
+    renderBoard();
+    saveData();
+  }
+}
+
+function renderBoard(){
+  boardArea.innerHTML = "";
+  boardArea.className = "board";
+
+  for(const p of PRIORITIES){
+    const tasks = data[currentContext][p.key];
+
+    const col = document.createElement("div");
+    col.className = "column col-" + p.key;
+
+    const head = document.createElement("div");
+    head.className = "col-head";
+    head.innerHTML = `
+      <div class="label"><span class="dot"></span>${p.label}</div>
+      <div class="count">${tasks.length}</div>
+    `;
+    col.appendChild(head);
+
+    const body = document.createElement("div");
+    body.className = "col-body";
+
+    const active = tasks.filter(t => !t.done);
+    const completed = tasks.filter(t => t.done);
+
+    function buildTaskRow(t){
+      const row = document.createElement("div");
+      row.className = "task" + (t.done ? " done" : "");
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = t.done;
+      cb.addEventListener("change", () => toggleTask(p.key, t.id));
+
+      const txt = document.createElement("div");
+      txt.className = "task-text";
+      txt.textContent = t.text;
+
+      const del = document.createElement("button");
+      del.className = "del-btn";
+      del.textContent = "×";
+      del.title = "Delete task";
+      del.addEventListener("click", () => deleteTask(p.key, t.id));
+
+      row.appendChild(cb);
+      row.appendChild(txt);
+      row.appendChild(del);
+      return row;
+    }
+
+    if(active.length === 0 && completed.length === 0){
+      const hint = document.createElement("div");
+      hint.className = "empty-hint";
+      hint.textContent = "Nothing here yet";
+      body.appendChild(hint);
+    } else {
+      if(active.length === 0){
+        const hint = document.createElement("div");
+        hint.className = "empty-hint";
+        hint.textContent = "Nothing pending";
+        body.appendChild(hint);
+      } else {
+        for(const t of active){
+          body.appendChild(buildTaskRow(t));
+        }
+      }
+
+      if(completed.length > 0){
+        const divider = document.createElement("div");
+        divider.className = "completed-divider";
+        divider.innerHTML = `<span>Completed</span><span class="completed-count">${completed.length}</span>`;
+        body.appendChild(divider);
+
+        const completedWrap = document.createElement("div");
+        completedWrap.className = "completed-wrap";
+        for(const t of completed){
+          completedWrap.appendChild(buildTaskRow(t));
+        }
+        body.appendChild(completedWrap);
+      }
+    }
+
+    col.appendChild(body);
+
+    const addRow = document.createElement("div");
+    addRow.className = "add-row";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Add a " + p.label.toLowerCase() + " priority task…";
+    const addBtn = document.createElement("button");
+    addBtn.textContent = "+";
+
+    function submit(){
+      addTask(p.key, input.value);
+      input.value = "";
+      input.focus();
+    }
+    addBtn.addEventListener("click", submit);
+    input.addEventListener("keydown", (e) => {
+      if(e.key === "Enter") submit();
+    });
+
+    addRow.appendChild(input);
+    addRow.appendChild(addBtn);
+    col.appendChild(addRow);
+
+    boardArea.appendChild(col);
+  }
+}
+
+function setContext(ctx){
+  currentContext = ctx;
+  document.getElementById("btnPersonal").classList.toggle("active", ctx === "personal");
+  document.getElementById("btnProfessional").classList.toggle("active", ctx === "professional");
+  renderBoard();
+}
+
+document.getElementById("btnPersonal").addEventListener("click", () => setContext("personal"));
+document.getElementById("btnProfessional").addEventListener("click", () => setContext("professional"));
+
+setContext("personal");
+loadData();
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
